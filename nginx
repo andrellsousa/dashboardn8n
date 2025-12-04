@@ -1,0 +1,22 @@
+server {
+    listen 80;
+    server_name localhost;
+
+    # Define a pasta raiz onde estão os arquivos estáticos
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Configuração crucial para SPAs
+    location / {
+        # Tenta servir o arquivo exato solicitado ($uri)
+        # Se não encontrar, tenta servir como um diretório ($uri/)
+        # Se falhar em ambos, serve o /index.html para o React Router assumir o controle
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Opcional: Otimizações de cache para assets
+    location ~* \.(css|js|jpg|jpeg|png|gif|ico|svg)$ {
+        expires 1y;
+        add_header Cache-Control "public";
+    }
+}

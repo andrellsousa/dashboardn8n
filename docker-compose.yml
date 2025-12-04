@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  app:
+    image: seu-usuario-dockerhub/meu-app-lovable-spa:1.0
+
+    # ================================================================= #
+    # ▼▼▼ ESTA SEÇÃO INTEIRA É O "CÉREBRO" DO DOCKER SWARM ▼▼▼
+    # ================================================================= #
+    deploy:
+      # REPLICAS: Swarm garante que 2 cópias do seu app estarão sempre rodando.
+      # Se um nó da sua VPS cair, o Swarm tentará iniciar a réplica em outro nó.
+      replicas: 2
+      
+      # RESTART_POLICY: Diz ao Swarm o que fazer se um contêiner parar por um erro.
+      # 'on-failure' garante que ele tentará subir o serviço novamente.
+      restart_policy:
+        condition: on-failure
+        
+      # UPDATE_CONFIG: O plano para atualizações sem downtime (rolling updates).
+      # O Swarm atualiza os contêineres um a um, garantindo que o serviço nunca fique offline.
+      update_config:
+        parallelism: 1       
+        delay: 10s           
+        order: start-first   
+
+      # LABELS: Instruções para o Traefik. O Swarm publica essas informações
+      # na rede, e o Traefik as descobre automaticamente para criar as rotas.
+      # Isso é o coração da descoberta de serviços do Swarm.
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.meu-app.rule=Host(`seu-dominio.com`)"
+        - "traefik.http.routers.meu-app.entrypoints=websecure"
+        - "traefik.http.routers.meu-app.tls.certresolver=myresolver"
+        - "traefik.http.services.meu-app.loadbalancer.server.port=80"
+        
+# ===================================================================== #
+# ▼▼▼ ESTA SEÇÃO DEFINE A REDE DE ORQUESTRAÇÃO DO SWARM ▼▼▼
+# ===================================================================== #
+networks:
+  minha-rede-web:
+    # 'external: true' é CRUCIAL para o Swarm, pois indica que a rede
+    # já foi criada por outro stack (geralmente o stack do Traefik) e
+    # que este serviço deve apenas se conectar a ela.
+    external: true
